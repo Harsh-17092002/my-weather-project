@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Weather App</title>
+
+<style>
+*{
+  margin:0;
+  padding:0;
+  box-sizing:border-box;
+  font-family: Cambria, Georgia, serif;
+}
+body{
+  height:100vh;
+  display:flex;
+  justify-content:center;
+  align-items:center;
+  background-image:url("https://media4.giphy.com/media/xUA7b4arnbo3THfzi0/giphy.gif");
+  background-size:cover;
+  background-repeat:no-repeat;
+  background-position:center;
+  transition:0.5s;
+}
+.container{
+  width:320px;
+  background:rgba(0,0,0,0.6);
+  padding:20px;
+  border-radius:12px;
+  color:white;
+}
+.search-box{display:flex;gap:10px;}
+input{flex:1;padding:8px;border-radius:8px;border:none;}
+button{padding:8px 12px;border-radius:8px;border:none;cursor:pointer;}
+button:hover{
+  background-color: green;
+}
+.temp{text-align:center;font-size:36px;margin:15px 0;}
+.info p{margin:6px 0;}
+.forecast{display:flex;justify-content:space-between;margin-top:15px;}
+.card{background:#f3c27a;color:black;padding:5px;width:18%;text-align:center;border-radius:8px;font-size:12px;}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+  <div class="search-box">
+    <input type="text" placeholder="Enter city" id="city">
+    <button onclick="getWeather()">Search</button>
+  </div>
+  <div id="result"></div>
+</div>
+
+<script>
+async function getWeather(){
+  const city = document.getElementById("city").value.trim();
+  if(!city) return alert("Enter city name");
+
+  const geoRes = await fetch(
+    `https://geocoding-api.open-meteo.com/v1/search?name=${city}&count=1`
+  );
+  const geoData = await geoRes.json();
+  if(!geoData.results) return alert("City not found");
+
+  const { latitude, longitude } = geoData.results[0];
+
+  const weatherRes = await fetch(
+    `https://api.open-meteo.com/v1/forecast?latitude=${latitude}&longitude=${longitude}&current_weather=true&hourly=temperature_2m,relativehumidity_2m,precipitation,weathercode&timezone=auto`
+  );
+  const data = await weatherRes.json();
+  showWeather(data);
+}
+
+function showWeather(data){
+
+  const now = new Date().toISOString().slice(0,13);
+  let index = data.hourly.time.findIndex(t => t.startsWith(now));
+  if(index === -1) index = 0;
+
+  const code = data.hourly.weathercode[index];
+
+
+  if(code >= 51 && code <= 67 || code >= 80 && code <= 99){
+    document.body.style.backgroundImage =
+    "url('https://media4.giphy.com/media/v1.Y2lkPTc5MGI3NjExcnlwcGEzdHhkcnVwdng4bmJ0ZmZrMjI0YTZ2empiM3phN3JhZnRsdiZlcD12MV9pbnRlcm5hbF9naWZfYnlfaWQmY3Q9Zw/Mgq7EMQUrhcvC/giphy.gif')";
+  }
+  else if(data.current_weather.temperature > 10){
+    document.body.style.backgroundImage =
+    "url('https://media4.giphy.com/media/xUA7b4arnbo3THfzi0/giphy.gif')";
+  }
+  else{
+    document.body.style.backgroundImage =
+    "url('https://media0.giphy.com/media/v1.Y2lkPTc5MGI3NjExcTQ2Z2s3aWJ2bmVjdXlxbmZ2ZHk3NHF0MjVxMm43cHpwMGtxdHoyaCZlcD12MV9pbnRlcm5hbF9naWZfYnlfaWQmY3Q9Zw/EBwpF4EromgYGV3EDF/giphy.gif')";
+  }
+
+  let html = `
+    <div class="temp">${data.current_weather.temperature}°C</div>
+    <div class="info">
+      <p>💨 Wind: ${data.current_weather.windspeed} km/h</p>
+      <p>💧 Humidity: ${data.hourly.relativehumidity_2m[index]}%</p>
+      <p>🌧 Rain: ${data.hourly.precipitation[index]} mm</p>
+    </div>
+    <div class="forecast">
+  `;
+
+  for(let i=index;i<Math.min(index+5, data.hourly.time.length);i++){
+    html += `
+      <div class="card">
+        <p>${data.hourly.time[i].slice(11)}</p>
+        <p>${data.hourly.temperature_2m[i]}°</p>
+      </div>
+    `;
+  }
+
+  html += `</div>`;
+  document.getElementById("result").innerHTML = html;
+}
+</script>
+</body>
+</html>
